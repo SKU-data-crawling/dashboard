@@ -33,9 +33,39 @@ function TrendChart({ rows, metric }: { rows: Demographic[]; metric: Metric }) {
   </svg></div>;
 }
 
+function Overview({ data }: { data: PilotData }) {
+  const [metric, setMetric] = useState<Metric>("population");
+  const total = data.areas.reduce((sum, area) => sum + area.rows, 0);
+  const mapped = data.areas.reduce((sum, area) => sum + area.mappedRows, 0);
+  const latest = data.demographics.filter((row) => row.year === 2024);
+  const latestPopulation = latest.reduce((sum, row) => sum + row.population, 0);
+  const latestSingles = latest.reduce((sum, row) => sum + row.singleHouseholds, 0);
+
+  return <>
+    <section className="hero">
+      <div className="hero-copy"><span className="eyebrow light">YEONGDO PILOT · DATA OVERVIEW</span><h1>지붕을 살피기 전,<br /><em>지역 데이터를 먼저 봅니다.</em></h1><p>영도구 신선동·봉래2동 조사권역의 건축물대장, 고령 인구, 여름철 기온을 한곳에서 확인합니다.</p><span className="hero-note">자료 생성 {data.generatedAt.slice(0, 10)} · 부산광역시 영도구</span></div>
+      <div className="hero-visual" aria-hidden="true"><div className="roof roof-back" /><div className="roof roof-front" /><div className="hero-orbit orbit-one" /><div className="hero-orbit orbit-two" /><span className="hero-coordinate">35°05′ N<br />129°03′ E</span></div>
+    </section>
+
+    <section className="stats-grid" aria-label="핵심 수치">
+      <div className="stat-card"><span>건축물대장 표제부</span><strong>{format(total)}<small>행</small></strong><p>두 조사권역의 원본 행수</p></div>
+      <div className="stat-card"><span>GIS 도형 결합</span><strong>{format(mapped)}<small>행</small></strong><p>표제부 행 기준 · {Math.round(mapped / total * 100)}%</p></div>
+      <div className="stat-card"><span>2024년 고령 인구</span><strong>{format(latestPopulation)}<small>명</small></strong><p>신선동 + 봉래2동</p></div>
+      <div className="stat-card"><span>2024년 고령 1인 가구</span><strong>{format(latestSingles)}<small>가구</small></strong><p>두 행정동의 집계</p></div>
+    </section>
+
+    <div className="content-grid">
+      <section className="panel trend-panel"><div className="panel-head"><div><span className="eyebrow">DEMOGRAPHICS</span><h2>고령 인구 변화</h2><p>2015–2024년 · SGIS 행정동 통계</p></div><div className="segmented" aria-label="지표 선택"><button className={metric === "population" ? "selected" : ""} onClick={() => setMetric("population")}>고령 인구</button><button className={metric === "singleHouseholds" ? "selected" : ""} onClick={() => setMetric("singleHouseholds")}>1인 가구</button></div></div><TrendChart rows={data.demographics} metric={metric} /><div className="legend"><span><i style={{ background: colors["신선동"] }} />신선동</span><span><i style={{ background: colors["봉래2동"] }} />봉래2동</span></div></section>
+      <section className="panel area-panel"><div className="panel-head"><div><span className="eyebrow">PILOT AREAS</span><h2>조사권역 비교</h2><p>법정동 기준 근사 추출</p></div></div><div className="area-list">{data.areas.map((area) => <div className="area-item" key={area.district}><div className="area-title"><div><span className="area-dot" style={{ background: colors[area.district] }} /><strong>{area.district}</strong></div><span>{format(area.rows)}행</span></div><div className="area-bar"><span style={{ width: `${area.mappedRows / area.rows * 100}%`, background: colors[area.district] }} /></div><div className="area-detail"><span>도형 결합 {format(area.mappedRows)}행</span><span>단독주택 용도 {format(area.detachedRows)}행</span></div></div>)}</div><p className="panel-footnote">표제부 행수는 고유 건물 수나 쿨루프 사업 대상 건수를 뜻하지 않습니다.</p></section>
+    </div>
+
+    <div className="content-grid bottom-grid"><section className="panel weather-panel"><div className="panel-head"><div><span className="eyebrow">SUMMER WEATHER</span><h2>영도 AWS 여름철 기온</h2><p>6–8월 관측 · 영도 관측소</p></div></div><div className="weather-years">{data.summer.map((year) => <div className="weather-year" key={year.year}><span className="weather-label">{year.year}</span><strong>{year.meanDailyMax.toFixed(1)}<small>°C</small></strong><span className="weather-sub">일 최고기온 평균</span><div className="weather-track"><span style={{ height: `${year.daysAtLeast30 / year.days * 100}%` }} /></div><span className="weather-hot">30°C 이상 {year.daysAtLeast30}일</span></div>)}</div><p className="panel-footnote">관측소 기온은 각 건물의 기온을 나타내지 않습니다.</p></section>
+      <section className="panel notes-panel"><div><span className="eyebrow">HOW TO READ</span><h2>자료 해석 안내</h2><p>이 화면은 후보 선정 이전의 수집 현황입니다.</p></div><ul><li><span>01</span>건물 자료는 법정동 5개로 조사권역을 근사했습니다.</li><li><span>02</span>지붕 코드만으로 평지붕 여부나 시공 가능성을 판단할 수 없습니다.</li><li><span>03</span>인구 통계는 지역 집계이며 개별 건물 거주자 정보가 아닙니다.</li></ul></section></div>
+  </>;
+}
+
 export default function App() {
   const [data, setData] = useState<PilotData | null>(null);
-  const [metric, setMetric] = useState<Metric>("population");
   const [error, setError] = useState("");
   useEffect(() => {
     fetch(`${import.meta.env.BASE_URL}data/pilot.json`)
@@ -47,6 +77,6 @@ export default function App() {
     <span className="start-label">ROOFINDER · YEONGDO PILOT</span>
     <h1>영도구 시범 조사</h1>
     <p>{error ? `자료를 불러오지 못했습니다: ${error}` : data ? `건축물대장 ${format(data.records.length)}행을 불러왔습니다.` : "자료를 불러오는 중입니다…"}</p>
-    {data && <section><h2>고령 인구 변화</h2><button onClick={() => setMetric("population")}>고령 인구</button><button onClick={() => setMetric("singleHouseholds")}>고령 1인 가구</button><TrendChart rows={data.demographics} metric={metric} /></section>}
+    {data && <Overview data={data} />}
   </main>;
 }
