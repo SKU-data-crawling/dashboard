@@ -89,16 +89,6 @@ export default function App() {
   const [data, setData] = useState<PilotData | null>(null);
   const [error, setError] = useState("");
   const [view, setView] = useState<View>("overview");
-  useEffect(() => {
-    fetch(`${import.meta.env.BASE_URL}data/pilot.json`)
-      .then((response) => { if (!response.ok) throw new Error(`HTTP ${response.status}`); return response.json(); })
-      .then(setData)
-      .catch((reason) => setError(String(reason)));
-  }, []);
-  return <main className="start-page">
-    <span className="start-label">ROOFINDER · YEONGDO PILOT</span>
-    <h1>영도구 시범 조사</h1>
-    <p>{error ? `자료를 불러오지 못했습니다: ${error}` : data ? `건축물대장 ${format(data.records.length)}행을 불러왔습니다.` : "자료를 불러오는 중입니다…"}</p>
-    {data && <><nav><button onClick={() => setView("overview")}>현황 대시보드</button><button onClick={() => setView("records")}>건축물대장</button><button onClick={() => setView("sources")}>자료 안내</button></nav>{view === "records" ? <Records data={data} /> : view === "sources" ? <Sources data={data} /> : <Overview data={data} />}</>}
-  </main>;
+  useEffect(() => { fetch(`${import.meta.env.BASE_URL}data/pilot.json`).then((response) => { if (!response.ok) throw new Error(`HTTP ${response.status}`); return response.json(); }).then(setData).catch((reason) => setError(String(reason))); }, []);
+  return <div className="app-shell"><header className="site-header"><div className="header-inner"><a className="brand" href="#overview" onClick={() => setView("overview")}><span className="brand-icon" aria-hidden="true">⌂</span><span>ROOFINDER<small>영도구 시범 조사</small></span></a><nav aria-label="주 메뉴"><button className={view === "overview" ? "active" : ""} onClick={() => setView("overview")}>현황 대시보드</button><button className={view === "records" ? "active" : ""} onClick={() => setView("records")}>건축물대장</button><button className={view === "sources" ? "active" : ""} onClick={() => setView("sources")}>자료 안내</button></nav><span className="header-badge"><i /> PILOT DATA</span></div></header><main className="container">{error ? <div className="load-state">자료를 불러오지 못했습니다: {error}</div> : !data ? <div className="load-state">자료를 불러오는 중입니다…</div> : view === "overview" ? <Overview data={data} /> : view === "records" ? <Records data={data} /> : <Sources data={data} />}</main><footer className="site-footer"><div className="container"><strong>ROOFINDER</strong><span>영도구 시범 조사 · 데이터 검토용 화면</span></div></footer></div>;
 }
