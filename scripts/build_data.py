@@ -3,7 +3,7 @@
 import argparse
 import csv
 import json
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 
@@ -65,6 +65,18 @@ def main():
          "area": number(row["건축면적(㎡)"]), "hasGeometry": row["GIS결합상태"] != "도형없음"}
         for row in buildings
     ]
+
+    # A partial or mismatched CSV must not silently become the published dashboard.
+    area_counts = Counter(row["district"] for row in records)
+    mapped_counts = Counter(row["district"] for row in records if row["hasGeometry"])
+    for area in areas:
+        district = area["district"]
+        if area_counts[district] != area["rows"] or mapped_counts[district] != area["mappedRows"]:
+            raise ValueError(f"Building summary does not match source rows for {district}")
+    if len(demographics) != len(single_by_key) or len(demographics) != len({(row["district"], row["year"]) for row in demographics}):
+        raise ValueError("Population and single-household series do not match")
+    if sum(item["days"] for item in summer) != len(weather):
+        raise ValueError("Weather series contains missing daily maximum temperatures")
 
     payload = {"generatedAt": metadata["generated_at"], "areas": areas,
                "demographics": demographics, "summer": summer, "records": records}
