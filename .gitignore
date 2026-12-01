@@ -1,0 +1,11 @@
+node_modules
+dist/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+.DS_Store
+.claude/
+.codex/
+.agents/
+.ipynb_checkpoints/

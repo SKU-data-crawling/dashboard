@@ -1,0 +1,6 @@
+:root { font-family: system-ui, sans-serif; color: #193b35; background: #f4f6f3; }
+body { margin: 0; }
+.start-page { max-width: 800px; margin: 20vh auto; padding: 32px; }
+.start-label { color: #4a9d80; font-size: 12px; font-weight: 700; letter-spacing: .12em; }
+h1 { font-size: clamp(32px, 5vw, 56px); margin: 18px 0; }
+p { color: #648075; line-height: 1.7; }
