@@ -64,9 +64,24 @@ function Overview({ data }: { data: PilotData }) {
   </>;
 }
 
+function Records({ data }: { data: PilotData }) {
+  const [query, setQuery] = useState("");
+  const [district, setDistrict] = useState("전체");
+  const [page, setPage] = useState(1);
+  const filtered = useMemo(() => data.records.filter((row) =>
+    (district === "전체" || row.district === district) &&
+    (!query || [row.address, row.legalDong, row.use, row.roof].some((value) => value.toLowerCase().includes(query.toLowerCase())))),
+  [data.records, district, query]);
+  const pageSize = 15;
+  const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const visible = filtered.slice((page - 1) * pageSize, page * pageSize);
+  return <section className="records-page"><div className="page-heading"><span className="eyebrow">BUILDING REGISTRY</span><h1>건축물대장 살펴보기</h1><p>조사권역 내 원본 기록 {format(data.records.length)}행을 검색합니다. 중복 건물과 도형이 없는 기록이 포함될 수 있습니다.</p></div><div className="records-toolbar"><label className="search-box"><span aria-hidden="true">⌕</span><input type="search" placeholder="주소, 법정동, 용도, 지붕 검색" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} /></label><div className="segmented">{["전체", "신선동", "봉래2동"].map((option) => <button key={option} className={district === option ? "selected" : ""} onClick={() => { setDistrict(option); setPage(1); }}>{option}</button>)}</div></div><div className="table-panel"><div className="table-meta">검색 결과 <strong>{format(filtered.length)}</strong>행 <span>· 표제부 기록 기준</span></div><div className="table-scroll"><table><thead><tr><th>조사권역</th><th>위치</th><th>주용도</th><th>지붕 코드</th><th>건축면적</th><th>GIS</th></tr></thead><tbody>{visible.map((row, index) => <tr key={`${page}-${index}`}><td><span className="district-pill">{row.district}</span></td><td><strong>{row.legalDong}</strong><small>{row.address || "주소 미기재"}</small></td><td>{row.use}</td><td>{row.roof}</td><td>{row.area === null ? "—" : `${format(row.area)}㎡`}</td><td><span className={row.hasGeometry ? "status mapped" : "status"}>{row.hasGeometry ? "결합" : "도형 없음"}</span></td></tr>)}</tbody></table>{filtered.length === 0 && <div className="empty-state">검색 결과가 없습니다.</div>}</div><div className="pagination"><button disabled={page === 1} onClick={() => setPage(page - 1)}>이전</button><span>{page} / {pages}</span><button disabled={page === pages} onClick={() => setPage(page + 1)}>다음</button></div></div><p className="records-caveat">건축면적과 지붕 코드는 행정 자료의 기재값입니다. 실제 지붕 형상, 방수 상태, 시공 가능 면적은 현장 확인이 필요합니다.</p></section>;
+}
+
 export default function App() {
   const [data, setData] = useState<PilotData | null>(null);
   const [error, setError] = useState("");
+  const [view, setView] = useState<View>("overview");
   useEffect(() => {
     fetch(`${import.meta.env.BASE_URL}data/pilot.json`)
       .then((response) => { if (!response.ok) throw new Error(`HTTP ${response.status}`); return response.json(); })
@@ -77,6 +92,6 @@ export default function App() {
     <span className="start-label">ROOFINDER · YEONGDO PILOT</span>
     <h1>영도구 시범 조사</h1>
     <p>{error ? `자료를 불러오지 못했습니다: ${error}` : data ? `건축물대장 ${format(data.records.length)}행을 불러왔습니다.` : "자료를 불러오는 중입니다…"}</p>
-    {data && <Overview data={data} />}
+    {data && <><nav><button onClick={() => setView("overview")}>현황 대시보드</button><button onClick={() => setView("records")}>건축물대장</button></nav>{view === "records" ? <Records data={data} /> : <Overview data={data} />}</>}
   </main>;
 }
