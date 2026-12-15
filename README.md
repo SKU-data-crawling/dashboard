@@ -1,12 +1,18 @@
 # Roofinder frontend
 
-부산 영도구 신선동·봉래2동의 데이터크롤링 시범자료를 보여주는 정적 프론트엔드입니다. React, TypeScript, Vite로 만들었습니다. 백엔드는 필요하지 않습니다.
+부산 영도구 신선동·봉래2동의 쿨루프 후보 건물을 검토하는 정적 프론트엔드입니다. React, TypeScript, Vite로 만들었습니다. 백엔드는 필요하지 않습니다.
+
+- `index.html` (첫 화면): 후보 건물 지도 검토. 위성사진 위 1·2·3순위, 가중치 조정, 민감도 분석. 자료는 `public/data/bundle.json`(`coolroof export-web` 산출물).
+- `pilot.html`: 시범 수집자료 대시보드. 건축물대장·고령 인구·기온과 CNN 지붕 판독 결과. 자료는 `public/data/pilot.json`.
+
+지도 배경은 공개 타일(Esri World Imagery, OpenStreetMap)만 씁니다. `/api` 요청은 FastAPI 백엔드가 있으면 검토 기록 저장에 쓰고, 없으면 읽기 전용으로 동작합니다.
 
 ## 실행
 
 ```sh
 npm ci
 npm run dev
+npm test        # 순위 계산 단위 테스트
 ```
 
 배포용 파일은 `npm run build`로 `dist/`에 생성합니다.
